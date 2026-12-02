@@ -136,6 +136,25 @@ sqlplus soporte/soporte@//localhost:1521/FREEPDB1 @database/pruebas_pkg_tickets.
 ```
 Las pruebas de PL/SQL comprueban las transiciones de estado, las validaciones, el bloqueo optimista y la búsqueda, y lo deshacen todo al terminar con `ROLLBACK`.
 
+## ☁️ Despliegue en Render
+Render no tiene Oracle, así que la base de datos va en **Oracle Autonomous Database** (nivel gratuito *Always Free* de Oracle Cloud) y la aplicación, en Render con el `Dockerfile` del repositorio.
+
+1. **Base de datos**: crear una Autonomous Database *Always Free*. En *Red*, añadir a la lista de acceso las IP de salida de Render (en el servicio de Render: *Connect → Outbound*) y poner *Autenticación mTLS* en *No necesaria* para conectar con TLS sin wallet.
+2. **Esquema**: en *Database Actions → SQL*, conectado como `ADMIN`, crear el usuario (en Autonomous Database el tablespace es `DATA` y la contraseña debe ser robusta):
+   ```sql
+   CREATE USER soporte IDENTIFIED BY "<contraseña robusta>" DEFAULT TABLESPACE data QUOTA UNLIMITED ON data;
+   GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE PROCEDURE TO soporte;
+   ```
+   Después, conectado como `soporte`, ejecutar como script (F5) los ficheros de `database/` del 01 al 05, en orden.
+3. **Render**: *New → Web Service*, elegir este repositorio (Render detecta el `Dockerfile`) y añadir la variable de entorno `ConnectionStrings__Oracle` con la cadena TLS que da Oracle en *Conexión a base de datos* (perfil `_low`):
+   ```text
+   User Id=soporte;Password=<contraseña>;Data Source=(description=(retry_count=20)(retry_delay=3)(address=(protocol=tcps)(port=1521)(host=<host>))(connect_data=(service_name=<servicio>_low.adb.oraclecloud.com))(security=(ssl_server_dn_match=yes)))
+   ```
+   Como *Health Check Path*, `/health`.
+
+> [!NOTE]
+> En el plan gratuito, Render duerme el servicio tras 15 minutos sin visitas (la primera carga tarda), y Oracle para la base de datos Always Free tras 7 días sin uso: se vuelve a arrancar desde la consola de Oracle Cloud.
+
 ## 🔌 API REST
 
 | Método | Ruta | Descripción |
