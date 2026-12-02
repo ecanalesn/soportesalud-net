@@ -1,0 +1,8 @@
+# Normaliza los finales de línea en el repositorio, sea cual sea el sistema del desarrollador
+* text=auto
+
+# Los scripts de SQL*Plus se ejecutan también dentro del contenedor Linux de Oracle
+*.sql text eol=lf
+*.pks text eol=lf
+*.pkb text eol=lf
+*.sh  text eol=lf

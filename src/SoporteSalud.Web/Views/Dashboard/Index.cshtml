@@ -1,0 +1,184 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Panel";
+    ViewData["Active"] = "dashboard";
+    var m = Model.Metrics;
+    var s = m.Summary;
+}
+<main class="container pb-5">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+        <div>
+            <h1 class="h3 mb-0">Panel de incidencias</h1>
+            <p class="text-body-secondary mb-0">Indicadores de @Fmt.Month(m.Month)</p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a class="btn btn-outline-secondary btn-sm" href="/?month=@Model.PreviousMonth" aria-label="Mes anterior">&larr;</a>
+            <form class="d-flex gap-2" action="~/" method="get">
+                <label class="visually-hidden" for="month">Mes</label>
+                <input class="form-control form-control-sm" type="month" id="month" name="month" value="@m.Month">
+                <button class="btn btn-outline-secondary btn-sm" type="submit">Ver</button>
+            </form>
+            @if (Model.NextMonth is { } next)
+            {
+                <a class="btn btn-outline-secondary btn-sm" href="/?month=@next" aria-label="Mes siguiente">&rarr;</a>
+            }
+            <a class="btn btn-outline-primary btn-sm" href="/reports/monthly.csv?month=@m.Month">Informe mensual (CSV)</a>
+        </div>
+    </div>
+
+    <!-- Indicadores principales: el número es el gráfico -->
+    <section class="row g-3 mb-4" aria-label="Indicadores principales">
+        <div class="col-6 col-lg-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="kpi-label">Creados / resueltos</div>
+                <div class="kpi-value">@s.Created / @s.Resolved</div>
+                <div class="kpi-note">en el mes</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="kpi-label">Pendientes</div>
+                <div class="kpi-value">@s.Backlog</div>
+                <div class="kpi-note">
+                    @s.Open abiertos · @s.InProgress en curso
+                    @if (s.OverdueBacklog > 0)
+                    {
+                        <span class="text-danger-emphasis d-block">⚠ @s.OverdueBacklog fuera de SLA</span>
+                    }
+                </div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="kpi-label">Primera respuesta</div>
+                <div class="kpi-value">@Fmt.Hours(s.AvgResponseHours)</div>
+                <div class="kpi-note">media · mediana @Fmt.Hours(s.MedianResponseHours)<br>
+                    SLA cumplido: <strong>@Fmt.Percent(s.ResponseSlaPct)</strong></div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="kpi-label">Resolución</div>
+                <div class="kpi-value">@Fmt.Hours(s.AvgResolutionHours)</div>
+                <div class="kpi-note">media · mediana @Fmt.Hours(s.MedianResolutionHours)<br>
+                    SLA cumplido: <strong>@Fmt.Percent(s.ResolutionSlaPct)</strong></div>
+            </div></div>
+        </div>
+    </section>
+
+    <!-- Gráficas: los datos se piden a la API REST (/api/metrics) -->
+    <section class="row g-3 mb-4 viz-root" id="charts" data-month="@m.Month">
+        <div class="col-lg-8">
+            <div class="card h-100"><div class="card-body">
+                <h2 class="h6">Tickets creados y resueltos por día</h2>
+                <div class="chart-box"><canvas id="dailyChart" role="img"
+                        aria-label="Tickets creados y resueltos por día del mes"></canvas></div>
+            </div></div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card h-100"><div class="card-body">
+                <h2 class="h6">Tickets creados por área</h2>
+                <div class="chart-box"><canvas id="categoryChart" role="img"
+                        aria-label="Tickets creados por área"></canvas></div>
+            </div></div>
+        </div>
+        <div class="col-12">
+            <div class="card"><div class="card-body">
+                <h2 class="h6">Cumplimiento de SLA por prioridad (%)</h2>
+                <div class="chart-box chart-box-sm"><canvas id="slaChart" role="img"
+                        aria-label="Porcentaje de cumplimiento de SLA de respuesta y de resolución por prioridad"></canvas></div>
+            </div></div>
+        </div>
+    </section>
+
+    <!-- Tabla con las cifras: alternativa accesible a la gráfica de SLA y detalle para el informe -->
+    <section class="card mb-4">
+        <div class="card-body">
+            <h2 class="h6">Tiempos por prioridad</h2>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 numeric">
+                    <thead>
+                    <tr>
+                        <th scope="col">Prioridad</th>
+                        <th scope="col">Creados</th>
+                        <th scope="col">Resueltos</th>
+                        <th scope="col">Respuesta media</th>
+                        <th scope="col">Objetivo</th>
+                        <th scope="col">SLA respuesta</th>
+                        <th scope="col">Resolución media</th>
+                        <th scope="col">Objetivo</th>
+                        <th scope="col">SLA resolución</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var p in m.ByPriority)
+                    {
+                        <tr>
+                            <td><partial name="_PriorityBadge" model="p.Priority" /></td>
+                            <td>@p.Created</td>
+                            <td>@p.Resolved</td>
+                            <td>@Fmt.Hours(p.AvgResponseHours)</td>
+                            <td class="text-body-secondary">@Fmt.Hours(p.ResponseTargetHours)</td>
+                            <td>@Fmt.Percent(p.ResponseSlaPct)</td>
+                            <td>@Fmt.Hours(p.AvgResolutionHours)</td>
+                            <td class="text-body-secondary">@Fmt.Hours(p.ResolutionTargetHours)</td>
+                            <td>@Fmt.Percent(p.ResolutionSlaPct)</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-body">
+            <h2 class="h6">Tickets pendientes más antiguos</h2>
+            @if (m.OldestOpen.Count == 0)
+            {
+                <p class="text-body-secondary mb-0">No hay tickets pendientes.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th scope="col">#</th>
+                            <th scope="col">Título</th>
+                            <th scope="col">Prioridad</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Creado</th>
+                            <th scope="col">Antigüedad</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var t in m.OldestOpen)
+                        {
+                            <tr>
+                                <td><a asp-controller="Tickets" asp-action="Details" asp-route-id="@t.Id">@t.Id</a></td>
+                                <td>@t.Title</td>
+                                <td><partial name="_PriorityBadge" model="t.Priority" /></td>
+                                <td><partial name="_StatusBadge" model="t.Status" /></td>
+                                <td>@Fmt.DateTime(t.CreatedAt)</td>
+                                <td>
+                                    @Fmt.DurationFromHours(t.AgeHours)
+                                    @if (t.Overdue)
+                                    {
+                                        <span class="badge text-bg-danger ms-1">⚠ Fuera de SLA</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </section>
+</main>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}

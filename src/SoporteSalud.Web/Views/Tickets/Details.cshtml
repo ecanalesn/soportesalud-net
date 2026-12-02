@@ -1,0 +1,123 @@
+@model Ticket
+@{
+    var t = Model;
+    ViewData["Title"] = $"Ticket #{t.Id}";
+    ViewData["Active"] = "tickets";
+}
+<main class="container pb-5">
+    <a class="small" asp-action="Index">&larr; Volver al listado</a>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-2 mb-3">
+        <h1 class="h3 mb-0">#@t.Id · @t.Title</h1>
+        <partial name="_PriorityBadge" model="t.Priority" />
+        <partial name="_StatusBadge" model="t.Status" />
+    </div>
+
+    <partial name="_Flash" />
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h2 class="h6">Descripción</h2>
+                    <p class="ticket-description mb-0">@(string.IsNullOrEmpty(t.Description) ? "Sin descripción." : t.Description)</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h6">Acciones</h2>
+                    @* Cada formulario envía la versión que se está viendo: si otra persona lo ha cambiado, pkg_tickets lo rechaza *@
+                    @if (t.CanStart)
+                    {
+                        <form class="row g-2 align-items-end mb-2" asp-action="Start" asp-route-id="@t.Id" method="post">
+                            <input type="hidden" name="version" value="@t.Version">
+                            <div class="col-sm-7">
+                                <label class="form-label small" for="assignee">Técnico que lo atiende</label>
+                                <input class="form-control" id="assignee" name="assignee" maxlength="@Ticket.PersonMax" required>
+                            </div>
+                            <div class="col-sm-5 d-grid">
+                                <button class="btn btn-info" type="submit">Empezar (pasar a en curso)</button>
+                            </div>
+                        </form>
+                    }
+                    @if (t.CanResolve)
+                    {
+                        <form class="d-inline" asp-action="Resolve" asp-route-id="@t.Id" method="post">
+                            <input type="hidden" name="version" value="@t.Version">
+                            <button class="btn btn-success" type="submit">Marcar como resuelto</button>
+                        </form>
+                    }
+                    @if (t.CanReopen)
+                    {
+                        <form class="d-inline" asp-action="Reopen" asp-route-id="@t.Id" method="post">
+                            <input type="hidden" name="version" value="@t.Version">
+                            <button class="btn btn-outline-warning" type="submit">Reabrir</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body">
+                    <dl class="row mb-0 small">
+                        <dt class="col-5">Área</dt>
+                        <dd class="col-7">@t.Category.Label()</dd>
+                        <dt class="col-5">Solicitante</dt>
+                        <dd class="col-7">@t.Requester</dd>
+                        <dt class="col-5">Técnico</dt>
+                        <dd class="col-7">@(t.Assignee ?? "—")</dd>
+                        <dt class="col-5">Creado</dt>
+                        <dd class="col-7">@Fmt.DateTime(t.CreatedAt)</dd>
+                        <dt class="col-5">1.ª respuesta</dt>
+                        <dd class="col-7">
+                            @Fmt.DateTime(t.FirstResponseAt)
+                            @if (t.FirstResponseAt is not null)
+                            {
+                                <span class="d-block text-body-secondary">tras @Fmt.Duration(t.ResponseTime)</span>
+                            }
+                        </dd>
+                        <dt class="col-5">Resuelto</dt>
+                        <dd class="col-7">
+                            @Fmt.DateTime(t.ResolvedAt)
+                            @if (t.ResolvedAt is not null)
+                            {
+                                <span class="d-block text-body-secondary">tras @Fmt.Duration(t.ResolutionTime)</span>
+                            }
+                        </dd>
+                    </dl>
+                    <hr>
+                    <h2 class="h6">SLA</h2>
+                    <dl class="row mb-0 small">
+                        <dt class="col-5">Respuesta</dt>
+                        <dd class="col-7">
+                            antes del @Fmt.DateTime(t.ResponseDeadline)
+                            @if (Fmt.ResponseSlaMet(t))
+                            {
+                                <span class="badge text-bg-success">✓ En plazo</span>
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-danger">⚠ Fuera de plazo</span>
+                            }
+                        </dd>
+                        <dt class="col-5">Resolución</dt>
+                        <dd class="col-7">
+                            antes del @Fmt.DateTime(t.ResolutionDeadline)
+                            @if (Fmt.ResolutionSlaMet(t))
+                            {
+                                <span class="badge text-bg-success">✓ En plazo</span>
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-danger">⚠ Fuera de plazo</span>
+                            }
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>

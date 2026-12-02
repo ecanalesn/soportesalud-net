@@ -1,0 +1,103 @@
+@model TicketListViewModel
+@{
+    ViewData["Title"] = "Tickets";
+    ViewData["Active"] = "tickets";
+    var result = Model.Page;
+}
+<main class="container pb-5">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h1 class="h3 mb-0">Tickets</h1>
+        <a class="btn btn-primary" asp-action="New">Nuevo ticket</a>
+    </div>
+
+    <partial name="_Flash" />
+
+    <form class="row g-2 align-items-end mb-3" asp-action="Index" method="get">
+        <div class="col-sm-4">
+            <label class="form-label small" for="q">Buscar</label>
+            <input class="form-control" type="search" id="q" name="q" value="@Model.Query" placeholder="Título o solicitante">
+        </div>
+        <div class="col-6 col-sm-3">
+            <label class="form-label small" for="status">Estado</label>
+            <select class="form-select" id="status" name="status">
+                <option value="">Todos</option>
+                @foreach (var s in Enum.GetValues<Status>())
+                {
+                    <option value="@s" selected="@(s == Model.Status)">@s.Label()</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-sm-3">
+            <label class="form-label small" for="priority">Prioridad</label>
+            <select class="form-select" id="priority" name="priority">
+                <option value="">Todas</option>
+                @foreach (var p in Enum.GetValues<Priority>())
+                {
+                    <option value="@p" selected="@(p == Model.Priority)">@p.Label()</option>
+                }
+            </select>
+        </div>
+        <div class="col-sm-2 d-grid">
+            <button class="btn btn-outline-secondary" type="submit">Filtrar</button>
+        </div>
+    </form>
+
+    <p class="text-body-secondary small">@result.Total tickets</p>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+            <tr>
+                <th scope="col">#</th>
+                <th scope="col">Título</th>
+                <th scope="col">Área</th>
+                <th scope="col">Prioridad</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Solicitante</th>
+                <th scope="col">Técnico</th>
+                <th scope="col">Creado</th>
+            </tr>
+            </thead>
+            <tbody>
+            @if (result.Items.Count == 0)
+            {
+                <tr>
+                    <td colspan="8" class="text-center text-body-secondary py-4">No hay tickets con estos filtros.</td>
+                </tr>
+            }
+            @foreach (var t in result.Items)
+            {
+                <tr>
+                    <td><a asp-action="Details" asp-route-id="@t.Id">@t.Id</a></td>
+                    <td><a class="link-body-emphasis text-decoration-none" asp-action="Details" asp-route-id="@t.Id">@t.Title</a></td>
+                    <td class="text-body-secondary small">@t.Category.ShortLabel()</td>
+                    <td><partial name="_PriorityBadge" model="t.Priority" /></td>
+                    <td><partial name="_StatusBadge" model="t.Status" /></td>
+                    <td>@t.Requester</td>
+                    <td>@(t.Assignee ?? "—")</td>
+                    <td class="text-nowrap">@Fmt.DateTime(t.CreatedAt)</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    @if (result.TotalPages > 1)
+    {
+        <nav aria-label="Paginación">
+            <ul class="pagination pagination-sm">
+                <li class="page-item @(result.IsFirst ? "disabled" : null)">
+                    <a class="page-link" asp-action="Index" asp-route-q="@Model.Query" asp-route-status="@Model.Status"
+                       asp-route-priority="@Model.Priority" asp-route-page="@(result.Page - 1)">Anterior</a>
+                </li>
+                <li class="page-item disabled">
+                    <span class="page-link">Página @(result.Page + 1) de @result.TotalPages</span>
+                </li>
+                <li class="page-item @(result.IsLast ? "disabled" : null)">
+                    <a class="page-link" asp-action="Index" asp-route-q="@Model.Query" asp-route-status="@Model.Status"
+                       asp-route-priority="@Model.Priority" asp-route-page="@(result.Page + 1)">Siguiente</a>
+                </li>
+            </ul>
+        </nav>
+    }
+</main>
