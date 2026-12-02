@@ -170,4 +170,4 @@ El cálculo está en [`MetricsCalculator`](src/SoporteSalud.Web/Metrics/MetricsC
 - Inicio de sesión con perfiles de técnico y de personal de la clínica.
 - SLA en horario laboral (sin noches, fines de semana ni festivos), calculado en PL/SQL.
 
-**Desarrollado por**: Estefanía Canales
+**Desarrollado por**: Estefanía Canales · **Fecha**: 02/12/2026
