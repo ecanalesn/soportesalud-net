@@ -8,7 +8,7 @@
 ## 📋 Descripción del Proyecto
 SoporteSalud es una aplicación web para gestionar las incidencias técnicas de una red de clínicas médicas (Clínica Centro, Norte y Sur). El personal sanitario y de recepción da de alta tickets con prioridad, área y estado (abierto, en curso, resuelto), y el equipo técnico los atiende. Cada prioridad tiene objetivos de SLA de primera respuesta y de resolución. Un panel de indicadores para dirección muestra los tiempos, el cumplimiento de SLA y la evolución diaria, y genera un informe mensual para Excel.
 
-Es la versión **C# / ASP.NET Core + Oracle** de [SoporteSalud](https://github.com/ecanalesn/soportesalud), que hice antes con Java y Spring Boot. La funcionalidad es la misma; cambia dónde viven las reglas de negocio:
+Es la versión **C# / ASP.NET Core + Oracle** del **módulo de incidencias** de [SoporteSalud](https://github.com/ecanalesn/soportesalud), que hice antes con Java y Spring Boot. No incluye el módulo de Vigencias (certificados del personal). La funcionalidad de incidencias es la misma; cambia dónde viven las reglas de negocio:
 
 > [!NOTE]
 > **Las reglas de negocio están en la base de datos**, en el paquete PL/SQL `pkg_tickets`: altas, cambios de estado, validaciones y bloqueo optimista. La aplicación .NET no hace ni un `INSERT` ni un `UPDATE`: llama a los procedimientos con ODP.NET y traduce sus errores a respuestas HTTP. Es el reparto habitual en muchas aplicaciones corporativas sobre Oracle.
